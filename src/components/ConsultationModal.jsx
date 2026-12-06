@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Stethoscope, CheckCircle2, PhoneCall } from 'lucide-react';
 import { BRAND } from '../data/catalog';
+import { createConsultation } from '../services/api';
 
 const CONCERNS = [
   { id: 'immunity', label: 'Tăng đề kháng & Phục hồi sau ốm (Đông trùng hạ thảo)' },
@@ -14,17 +15,33 @@ export default function ConsultationModal({ isOpen, onClose }) {
   const [phone, setPhone] = useState('');
   const [concern, setConcern] = useState('immunity');
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!phone.trim()) return;
-    setSubmitted(true);
+    setErrorMessage('');
+    setIsSubmitting(true);
+    try {
+      await createConsultation({
+        name: name.trim(),
+        phone: phone.trim(),
+        concern,
+      });
+      setSubmitted(true);
+    } catch (err) {
+      setErrorMessage(err.message || 'Không thể gửi yêu cầu. Vui lòng thử lại.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const resetAndClose = () => {
     setSubmitted(false);
+    setErrorMessage('');
     setName('');
     setPhone('');
     onClose();
@@ -141,11 +158,18 @@ export default function ConsultationModal({ isOpen, onClose }) {
                 </div>
               </div>
 
+              {errorMessage && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  {errorMessage}
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-sm shadow-md transition-colors cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full py-3.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md transition-colors cursor-pointer"
               >
-                Gửi yêu cầu Dược sĩ gọi lại
+                {isSubmitting ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu Dược sĩ gọi lại'}
               </button>
 
               <div className="text-center pt-1">

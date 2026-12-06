@@ -1,3 +1,9 @@
+# Local SQLite database files
+server/data/
+*.db
+*.db-wal
+*.db-shm
+
 # Logs
 logs
 *.log

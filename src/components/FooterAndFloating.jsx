@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { BRAND, PRODUCTS, CATEGORIES } from '../data/catalog';
 
-export default function FooterAndFloating({ onSelectCategory }) {
+export default function FooterAndFloating({ onSelectCategory, products = PRODUCTS }) {
   const navCats = CATEGORIES.filter((c) => c.id !== 'all');
 
   return (
@@ -93,7 +93,7 @@ export default function FooterAndFloating({ onSelectCategory }) {
                 Số công bố sản phẩm (Bộ Y Tế)
               </h3>
               <div className="p-4 rounded-2xl bg-[#1B4332]/70 border border-white/10 space-y-2 max-h-56 overflow-y-auto">
-                {PRODUCTS.map((p) => (
+                {products.map((p) => (
                   <div
                     key={p.id}
                     className="flex items-center justify-between gap-2 text-xs border-b border-white/10 pb-1.5 last:border-none last:pb-0"

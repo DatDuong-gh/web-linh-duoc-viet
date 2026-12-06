@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { PRODUCTS, PURCHASE_TIERS } from './data/catalog';
+import { fetchProducts } from './services/api';
 import Header from './components/Header';
 import HeroAndTrust from './components/HeroAndTrust';
 import FeaturedAndCatalog from './components/FeaturedAndCatalog';
@@ -19,21 +20,38 @@ export default function App() {
 
   // Pre-seed or start clean; let's start clean with easy 1-click add
   const [cartItems, setCartItems] = useState([]);
+  const [products, setProducts] = useState(PRODUCTS);
+
+  useEffect(() => {
+    let active = true;
+    fetchProducts()
+      .then((dbProducts) => {
+        if (active && Array.isArray(dbProducts) && dbProducts.length > 0) {
+          setProducts(dbProducts);
+        }
+      })
+      .catch(() => {
+        // Fallback silently to bundled catalog when running static preview without API
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
-    return PRODUCTS.filter(
+    return products.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.categoryName.toLowerCase().includes(q) ||
         p.shortDesc.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [products, searchQuery]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       const matchCategory = activeCategory === 'all' || p.categoryId === activeCategory;
       const matchSearch =
         !q ||
@@ -42,7 +60,7 @@ export default function App() {
         p.shortDesc.toLowerCase().includes(q);
       return matchCategory && matchSearch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [products, activeCategory, searchQuery]);
 
   const cartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.count, 0),
@@ -131,7 +149,7 @@ export default function App() {
         <OriginAndExperts onOpenConsultation={() => setConsultOpen(true)} />
       </main>
 
-      <FooterAndFloating onSelectCategory={setActiveCategory} />
+      <FooterAndFloating onSelectCategory={setActiveCategory} products={products} />
 
       {/* Product Detail Modal with 5 Tabs + Combo Selector */}
       <ProductDetailModal

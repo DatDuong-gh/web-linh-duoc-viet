@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { BRAND } from '../data/catalog';
 import { formatVND, calculateTierPrice } from '../utils/format';
+import { createOrder } from '../services/api';
 
 export default function CartCheckoutDrawer({
   isOpen,
@@ -32,6 +33,7 @@ export default function CartCheckoutDrawer({
   const [orderSubmitted, setOrderSubmitted] = useState(null);
   const [copiedStk, setCopiedStk] = useState(false);
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const orderCode = useMemo(
     () => `LDV${Math.floor(100000 + Math.random() * 899999)}`,
@@ -63,23 +65,35 @@ export default function CartCheckoutDrawer({
     setTimeout(() => setCopiedStk(false), 1800);
   };
 
-  const handleSubmitOrder = (e) => {
+  const handleSubmitOrder = async (e) => {
     e.preventDefault();
     if (!customerName.trim() || !customerPhone.trim() || !customerAddress.trim()) {
       setFormError('Vui lòng điền đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng.');
       return;
     }
     setFormError('');
-    setOrderSubmitted({
-      code: orderCode,
-      name: customerName.trim(),
-      phone: customerPhone.trim(),
-      address: customerAddress.trim(),
-      paymentMethod,
-      total: grandTotal,
-      items: cartItems,
-    });
-    onClearCart();
+    setIsSubmitting(true);
+    try {
+      const savedOrder = await createOrder({
+        orderCode,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerAddress: customerAddress.trim(),
+        note: note.trim(),
+        paymentMethod,
+        items: cartItems.map((item) => ({
+          productId: item.product.id,
+          tierId: item.tier.id,
+          count: item.count,
+        })),
+      });
+      setOrderSubmitted(savedOrder);
+      onClearCart();
+    } catch (err) {
+      setFormError(err.message || 'Không thể lưu đơn hàng. Vui lòng thử lại.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {
@@ -482,9 +496,12 @@ export default function CartCheckoutDrawer({
 
                 <button
                   type="submit"
-                  className="w-full py-4 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-base shadow-lg transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full py-4 rounded-xl bg-[#D97706] hover:bg-[#B45309] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-base shadow-lg transition-colors cursor-pointer"
                 >
-                  Xác nhận đặt hàng • {formatVND(grandTotal)}
+                  {isSubmitting
+                    ? 'Đang lưu đơn hàng...'
+                    : `Xác nhận đặt hàng • ${formatVND(grandTotal)}`}
                 </button>
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-stone-500">
